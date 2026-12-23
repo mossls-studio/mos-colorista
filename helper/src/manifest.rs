@@ -5,6 +5,7 @@
 
 use crate::engine::{self, HslBand, Params, HSL_BAND_COUNT};
 use crate::lut;
+use crate::wheels_ui;
 use serde_json::{json, Value};
 
 pub const EFFECT_ID: &str = "mos.colorista";
@@ -75,6 +76,7 @@ pub fn manifest() -> Value {
             {"id": "midtone_gamma", "name": "中间调伽马 (Gamma)", "group": "三路色轮", "type": "slider", "default": 0.0, "min": -100.0, "max": 100.0, "decimals": 1},
             {"id": "highlight_color", "name": "高光色彩", "group": "三路色轮", "type": "color", "default": [0.5, 0.5, 0.5, 1.0]},
             {"id": "highlight_gain", "name": "高光增益 (Gain)", "group": "三路色轮", "type": "slider", "default": 0.0, "min": -100.0, "max": 100.0, "decimals": 1},
+            {"id": "color_wheels_ui", "name": "三路色轮与调色板", "group": "三路色轮", "type": "custom_ui", "height": 220.0, "default": wheels_ui::default_state_json(), "expanded": true},
 
             // 8-Band HSL EQ
             {"id": "hsl_red_hue", "name": "色相", "group": "HSL EQ/红色", "type": "slider", "default": 0.0, "min": -100.0, "max": 100.0, "decimals": 1},
@@ -205,7 +207,7 @@ mod tests {
         assert_eq!(m["api"], 2);
         assert_eq!(m["id"], EFFECT_ID);
         let params = m["params"].as_array().expect("params array");
-        assert_eq!(params.len(), 41);
+        assert_eq!(params.len(), 42);
 
         let mut flat_count = 0usize;
         let mut text_count = 0usize;
@@ -223,11 +225,11 @@ mod tests {
                     flat_count += 1;
                 }
                 "color" => flat_count += 4,
-                "text" | "hidden" => text_count += 1,
+                "text" | "hidden" | "custom_ui" => text_count += 1,
                 other => panic!("unexpected param type {other}"),
             }
         }
         assert_eq!(flat_count, FLAT_LEN);
-        assert_eq!(text_count, 1);
+        assert_eq!(text_count, 2);
     }
 }
