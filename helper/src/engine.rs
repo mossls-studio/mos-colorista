@@ -65,13 +65,19 @@ pub struct Params {
     // 3-Way Color Wheels (swatch RGB in 0..1, neutral = [0.5, 0.5, 0.5])
     pub shadow_color: [f32; 3],
     pub shadow_lift: f32,
+    pub shadow_sat: f32,
     pub midtone_color: [f32; 3],
     pub midtone_gamma: f32,
+    pub midtone_sat: f32,
     pub highlight_color: [f32; 3],
     pub highlight_gain: f32,
+    pub highlight_sat: f32,
 
     // 8-Band HSL EQ
     pub hsl_bands: [HslBand; HSL_BAND_COUNT],
+
+    // Optional native RGB tone curve LUTs: [master, red, green, blue]
+    pub tone_curve: Option<[[f32; 256]; 4]>,
 
     // 3D LUT
     pub lut: Option<Arc<CubeLut>>,
@@ -94,11 +100,15 @@ impl Default for Params {
             shadows: 0.0,
             shadow_color: [0.5, 0.5, 0.5],
             shadow_lift: 0.0,
+            shadow_sat: 0.0,
             midtone_color: [0.5, 0.5, 0.5],
             midtone_gamma: 0.0,
+            midtone_sat: 0.0,
             highlight_color: [0.5, 0.5, 0.5],
             highlight_gain: 0.0,
+            highlight_sat: 0.0,
             hsl_bands: [HslBand::default(); HSL_BAND_COUNT],
+            tone_curve: None,
             lut: None,
             lut_strength: 1.0,
             mix: 1.0,
@@ -141,9 +151,16 @@ struct Prepared {
     has_midtone_wheel: bool,
     highlight_mul: [f32; 3],
     has_highlight_wheel: bool,
+    shadow_sat_scale: f32,
+    midtone_sat_scale: f32,
+    highlight_sat_scale: f32,
+    has_zone_sat: bool,
 
     // 8-Band HSL EQ
     hsl_bands: [HslBand; HSL_BAND_COUNT],
+
+    // Tone curve LUT
+    tone_curve: Option<[[f32; 256]; 4]>,
 
     // LUT
     lut: Option<Arc<CubeLut>>,
@@ -230,7 +247,14 @@ impl Prepared {
         ];
         let has_highlight_wheel = highlight_mul.iter().any(|&v| (v - 1.0).abs() > 1e-6);
 
-        let has_wheels = has_shadow_wheel || has_midtone_wheel || has_highlight_wheel;
+        let shadow_sat_scale = (1.0 + sanitize(p.shadow_sat).clamp(-100.0, 100.0) / 100.0).max(0.0);
+        let midtone_sat_scale = (1.0 + sanitize(p.midtone_sat).clamp(-100.0, 100.0) / 100.0).max(0.0);
+        let highlight_sat_scale = (1.0 + sanitize(p.highlight_sat).clamp(-100.0, 100.0) / 100.0).max(0.0);
+        let has_zone_sat = (shadow_sat_scale - 1.0).abs() > 1e-6
+            || (midtone_sat_scale - 1.0).abs() > 1e-6
+            || (highlight_sat_scale - 1.0).abs() > 1e-6;
+
+        let has_wheels = has_shadow_wheel || has_midtone_wheel || has_highlight_wheel || has_zone_sat;
         let has_linear_stage = has_primary || has_wheels;
 
         let mut hsl_bands = [HslBand::default(); HSL_BAND_COUNT];
@@ -275,7 +299,12 @@ impl Prepared {
             has_midtone_wheel,
             highlight_mul,
             has_highlight_wheel,
+            shadow_sat_scale,
+            midtone_sat_scale,
+            highlight_sat_scale,
+            has_zone_sat,
             hsl_bands,
+            tone_curve: p.tone_curve,
             lut: if has_lut { p.lut.clone() } else { None },
             lut_strength,
             mix,
@@ -284,7 +313,7 @@ impl Prepared {
 
     #[inline]
     fn is_noop(&self) -> bool {
-        self.mix <= 0.0 || (!self.has_linear_stage && !self.has_hsl && !self.has_lut)
+        self.mix <= 0.0 || (!self.has_linear_stage && !self.has_hsl && !self.has_lut && self.tone_curve.is_none())
     }
 }
 
@@ -365,6 +394,14 @@ fn process_slice(slice: &mut [f32], prep: &Prepared) {
                 linear_to_srgb(rgb[0]),
                 linear_to_srgb(rgb[1]),
                 linear_to_srgb(rgb[2]),
+            ];
+        }
+
+        if let Some(ref luts) = prep.tone_curve {
+            rgb = [
+                sample_lut_hdr(&luts[1], sample_lut_hdr(&luts[0], rgb[0])),
+                sample_lut_hdr(&luts[2], sample_lut_hdr(&luts[0], rgb[1])),
+                sample_lut_hdr(&luts[3], sample_lut_hdr(&luts[0], rgb[2])),
             ];
         }
 
@@ -507,6 +544,17 @@ fn apply_wheels(mut rgb: [f32; 3], prep: &Prepared) -> [f32; 3] {
     if prep.has_highlight_wheel && w_h > 0.0 {
         for c in 0..3 {
             rgb[c] = (rgb[c] * (1.0 + w_h * (prep.highlight_mul[c] - 1.0))).max(0.0);
+        }
+    }
+
+    if prep.has_zone_sat {
+        let y = rec709_luma(rgb).max(0.0);
+        let sat_mul = 1.0
+            + w_s * (prep.shadow_sat_scale - 1.0)
+            + w_m * (prep.midtone_sat_scale - 1.0)
+            + w_h * (prep.highlight_sat_scale - 1.0);
+        for c in 0..3 {
+            rgb[c] = (y + (rgb[c] - y) * sat_mul).max(0.0);
         }
     }
 
@@ -945,4 +993,48 @@ mod tests {
             assert!((chunk[3] - out[3]).abs() < 1e-6);
         }
     }
+
+    #[test]
+    fn tone_curve_identity_and_lift() {
+        let mut id_lut = [0.0_f32; 256];
+        for i in 0..256 {
+            id_lut[i] = i as f32 / 255.0;
+        }
+        let p_id = Params {
+            tone_curve: Some([id_lut; 4]),
+            ..Params::default()
+        };
+        let src = [0.25, 0.5, 0.75, 1.0];
+        let out_id = render_one(src, &p_id);
+        for c in 0..4 {
+            assert!((out_id[c] - src[c]).abs() < 1e-6);
+        }
+
+        let mut lift = id_lut;
+        for i in 0..256 {
+            let x = i as f32 / 255.0;
+            lift[i] = x.powf(0.5);
+        }
+        let p_lift = Params {
+            tone_curve: Some([lift, id_lut, id_lut, id_lut]),
+            ..Params::default()
+        };
+        let out_lift = render_one([0.25, 0.25, 0.25, 1.0], &p_lift);
+        assert!(out_lift[0] > 0.48 && out_lift[0] < 0.52);
+    }
+}
+
+#[inline]
+fn sample_lut_hdr(lut: &[f32; 256], v: f32) -> f32 {
+    if v <= 0.0 {
+        return lut[0].max(0.0);
+    }
+    if v >= 1.0 {
+        let slope = (lut[255] - lut[251]) * (255.0 / 4.0);
+        return (lut[255] + (v - 1.0) * slope.max(0.0)).max(0.0);
+    }
+    let pos = v * 255.0;
+    let i = (pos as usize).min(254);
+    let f = pos - i as f32;
+    lut[i] + (lut[i + 1] - lut[i]) * f
 }

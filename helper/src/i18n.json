@@ -8,21 +8,14 @@
     "en": "mos_colorista"
   },
   "description": {
-    "zh": "综合调色台：包含曝光/对比度/色温/色调/饱和度/自然饱和度/高光/阴影主调色、线性光三路色轮（阴影 Lift / 中间调 Gamma / 高光 Gain）、8 通道升余弦 HSL 局部调色（红/橙/黄/绿/青/蓝/紫/品红），以及支持四面体插值与自动缓存的 .cube 3D LUT 加载器。",
-    "en": "Comprehensive grading console: primary controls (exposure, contrast, temperature, tint, saturation, vibrance, highlights, shadows), linear-light 3-way color wheels (Lift / Gamma / Gain), 8-band raised-cosine HSL EQ (Red, Orange, Yellow, Green, Aqua, Blue, Purple, Magenta), and a cached tetrahedral .cube 3D LUT loader."
+    "zh": "综合调色台：包含曝光/对比度/色温/色调/饱和度/自然饱和度/高光/阴影主调色、超大肩并肩无框线性光三路色轮（阴影 Lift / 中间调 Gamma / 高光 Gain）、独立放大 8 通道 HSL EQ 可视化面板、原生 RGB 色调曲线，以及支持四面体插值与自动缓存的 .cube 3D LUT 加载器。",
+    "en": "Comprehensive grading console: primary controls (exposure, contrast, temperature, tint, saturation, vibrance, highlights, shadows), large shoulder-to-shoulder borderless 3-way color wheels (Lift / Gamma / Gain), dedicated 8-band HSL EQ visual panel, native RGB tone curve, and a cached tetrahedral .cube 3D LUT loader."
   },
   "groups": {
     "主调色": { "zh": "主调色", "en": "Primary" },
-    "三路色轮": { "zh": "三路色轮", "en": "3-Way Color Wheels" },
-    "HSL EQ": { "zh": "HSL EQ", "en": "HSL EQ" },
-    "红色": { "zh": "红色", "en": "Red" },
-    "橙色": { "zh": "橙色", "en": "Orange" },
-    "黄色": { "zh": "黄色", "en": "Yellow" },
-    "绿色": { "zh": "绿色", "en": "Green" },
-    "青色": { "zh": "青色", "en": "Aqua" },
-    "蓝色": { "zh": "蓝色", "en": "Blue" },
-    "紫色": { "zh": "紫色", "en": "Purple" },
-    "品红": { "zh": "品红", "en": "Magenta" },
+    "三路色轮": { "zh": "三路色轮", "en": "3-Way Wheels" },
+    "HSL 色彩均衡": { "zh": "HSL 色彩均衡", "en": "HSL EQ" },
+    "色调曲线": { "zh": "色调曲线", "en": "Tone Curve" },
     "3D LUT": { "zh": "3D LUT", "en": "3D LUT" },
     "输出": { "zh": "输出", "en": "Output" }
   },
@@ -35,50 +28,11 @@
     "vibrance": { "name": { "zh": "自然饱和度", "en": "Vibrance" } },
     "highlights": { "name": { "zh": "高光", "en": "Highlights" } },
     "shadows": { "name": { "zh": "阴影", "en": "Shadows" } },
-
-    "shadow_color": { "name": { "zh": "阴影色彩", "en": "Shadow Color" } },
-    "shadow_lift": { "name": { "zh": "阴影提升 (Lift)", "en": "Shadow Lift" } },
-    "midtone_color": { "name": { "zh": "中间调色彩", "en": "Midtone Color" } },
-    "midtone_gamma": { "name": { "zh": "中间调伽马 (Gamma)", "en": "Midtone Gamma" } },
-    "highlight_color": { "name": { "zh": "高光色彩", "en": "Highlight Color" } },
-    "highlight_gain": { "name": { "zh": "高光增益 (Gain)", "en": "Highlight Gain" } },
-    "color_wheels_ui": { "name": { "zh": "三路色轮与调色板", "en": "3-Way Wheels & Palette" } },
-
-    "hsl_red_hue": { "name": { "zh": "色相", "en": "Hue" } },
-    "hsl_red_sat": { "name": { "zh": "饱和度", "en": "Saturation" } },
-    "hsl_red_lum": { "name": { "zh": "亮度", "en": "Luminance" } },
-
-    "hsl_orange_hue": { "name": { "zh": "色相", "en": "Hue" } },
-    "hsl_orange_sat": { "name": { "zh": "饱和度", "en": "Saturation" } },
-    "hsl_orange_lum": { "name": { "zh": "亮度", "en": "Luminance" } },
-
-    "hsl_yellow_hue": { "name": { "zh": "色相", "en": "Hue" } },
-    "hsl_yellow_sat": { "name": { "zh": "饱和度", "en": "Saturation" } },
-    "hsl_yellow_lum": { "name": { "zh": "亮度", "en": "Luminance" } },
-
-    "hsl_green_hue": { "name": { "zh": "色相", "en": "Hue" } },
-    "hsl_green_sat": { "name": { "zh": "饱和度", "en": "Saturation" } },
-    "hsl_green_lum": { "name": { "zh": "亮度", "en": "Luminance" } },
-
-    "hsl_aqua_hue": { "name": { "zh": "色相", "en": "Hue" } },
-    "hsl_aqua_sat": { "name": { "zh": "饱和度", "en": "Saturation" } },
-    "hsl_aqua_lum": { "name": { "zh": "亮度", "en": "Luminance" } },
-
-    "hsl_blue_hue": { "name": { "zh": "色相", "en": "Hue" } },
-    "hsl_blue_sat": { "name": { "zh": "饱和度", "en": "Saturation" } },
-    "hsl_blue_lum": { "name": { "zh": "亮度", "en": "Luminance" } },
-
-    "hsl_purple_hue": { "name": { "zh": "色相", "en": "Hue" } },
-    "hsl_purple_sat": { "name": { "zh": "饱和度", "en": "Saturation" } },
-    "hsl_purple_lum": { "name": { "zh": "亮度", "en": "Luminance" } },
-
-    "hsl_magenta_hue": { "name": { "zh": "色相", "en": "Hue" } },
-    "hsl_magenta_sat": { "name": { "zh": "饱和度", "en": "Saturation" } },
-    "hsl_magenta_lum": { "name": { "zh": "亮度", "en": "Luminance" } },
-
+    "color_wheels_ui": { "name": { "zh": "三路色轮", "en": "3-Way Color Wheels" } },
+    "hsl_eq_ui": { "name": { "zh": "HSL 8 通道均衡", "en": "8-Band HSL EQ" } },
     "lut_path": { "name": { "zh": "LUT 文件路径 (.cube)", "en": "LUT File Path (.cube)" } },
     "lut_strength": { "name": { "zh": "LUT 强度 %", "en": "LUT Strength %" } },
-
-    "mix": { "name": { "zh": "总体混合 %", "en": "Mix %" } }
+    "mix": { "name": { "zh": "总体混合 %", "en": "Mix %" } },
+    "tone_curve": { "name": { "zh": "色调曲线", "en": "Tone Curve" } }
   }
 }

@@ -94,6 +94,8 @@ enum Req {
         flat: Vec<f64>,
         #[serde(default)]
         texts: Vec<String>,
+        #[serde(default)]
+        histogram: Option<Vec<u32>>,
     },
     UiPixels {
         effect: String,
@@ -105,6 +107,8 @@ enum Req {
         flat: Vec<f64>,
         #[serde(default)]
         texts: Vec<String>,
+        #[serde(default)]
+        histogram: Option<Vec<u32>>,
     },
     UiEvent {
         effect: String,
@@ -235,16 +239,16 @@ fn main() {
                     }
                 }
             }
-            Req::UiDraw { size, state, flat, .. } => {
-                let ops = wheels_ui::draw(size, &flat, &state);
+            Req::UiDraw { param_id, size, state, flat, histogram, .. } => {
+                let ops = wheels_ui::draw(&param_id, size, &flat, &state, histogram.as_deref());
                 host.send(json!({"op": "ui_draw", "ops": ops}));
             }
-            Req::UiPixels { width, height, flat, .. } => {
-                let rgba = wheels_ui::render_pixels(width, height, &flat).map(|b| b64_encode(&b));
+            Req::UiPixels { param_id, width, height, state, flat, .. } => {
+                let rgba = wheels_ui::render_pixels(&param_id, width, height, &flat, &state).map(|b| b64_encode(&b));
                 host.send(json!({"op": "ui_pixels", "rgba": rgba}));
             }
-            Req::UiEvent { param_id, state, event, .. } => {
-                let resp = wheels_ui::handle_event(&param_id, &state, &event);
+            Req::UiEvent { param_id, state, event, flat, .. } => {
+                let resp = wheels_ui::handle_event(&param_id, &flat, &state, &event);
                 host.send(json!({"op": "ui_event", "response": resp}));
             }
             Req::Image { .. } | Req::Params { .. } | Req::Destroy { .. } => {}
